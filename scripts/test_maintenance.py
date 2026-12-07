@@ -41,6 +41,19 @@ class MaintenancePolicyTests(unittest.TestCase):
         self.assertIn('merge-tested-dependabot@', merge)
         self.assertIn('actions/create-github-app-token@', merge)
 
+    def test_shared_policy_actions_are_grouped_without_changing_security_updates(self):
+        config = (ROOT / '.github/dependabot.yml').read_text()
+        _, actions = config.split('package-ecosystem: github-actions', 1)
+        self.assertRegex(
+            actions,
+            r'shared-policy-actions:\n        applies-to: version-updates\n'
+            r'        patterns: \["legra-ai/github-actions\*"\]\n'
+            r'      compatible-updates:\n        exclude-patterns: \["legra-ai/github-actions\*"\]',
+        )
+        self.assertIn('security-updates:\n        applies-to: security-updates\n'
+                      '        patterns: ["*"]', actions)
+        self.assertIn('prefix: "ci(deps)"', actions)
+
     def test_compiler_and_formatter_pins_match_hooks(self):
         package = tomllib.loads((ROOT / 'Cargo.toml').read_text())['package']
         compiler = tomllib.loads((ROOT / 'rust-toolchain.toml').read_text())['toolchain']['channel']
